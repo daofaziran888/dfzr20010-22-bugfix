@@ -70,14 +70,15 @@ class AthleteService(BaseModuleService):
 
     def _cross_action_post(self, entry_id: int, action: str, entry: dict[str, Any],
                            old_status: str) -> None:
-        """运动员登记后更新代表队人数。"""
+        """运动员登记后更新代表队人数（独立事务落库，避免跨模块写入丢失）。"""
         if action == "登记运动员":
             team_name = (entry.get("所属队伍") or "").strip()
             if team_name:
-                rosters = store.rows("team_roster")
-                for roster in rosters:
-                    if (roster.get("代表队名称") or "").strip() == team_name:
-                        team_id = int(roster.get("id", 0))
-                        actual_count = store.count_athletes_by_team(team_id)
-                        roster["队员人数"] = str(actual_count)
-                        roster["pending"] = True
+                with store.edit("team_roster"):
+                    rosters = store.rows("team_roster")
+                    for roster in rosters:
+                        if (roster.get("代表队名称") or "").strip() == team_name:
+                            team_id = int(roster.get("id", 0))
+                            actual_count = store.count_athletes_by_team(team_id)
+                            roster["队员人数"] = str(actual_count)
+                            roster["pending"] = True

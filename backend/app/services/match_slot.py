@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.base import BaseModuleService
+from app.services.schedule_sync import sync_service
 from app.store import store
 
 
@@ -94,14 +95,14 @@ class MatchSlotService(BaseModuleService):
     def _cross_action_post(self, entry_id: int, action: str, entry: dict[str, Any],
                            old_status: str) -> None:
         if action == "发布赛程":
-            # Trigger timeline snapshot update
-            timeline_nodes = list(store.rows("timeline"))
-            event_name = (entry.get("所属赛项") or "").strip()
-            for node in timeline_nodes:
-                if (node.get("关联场次") or "").strip() == event_name:
-                    if node.get("status") == "草稿":
-                        node["status"] = "待确认"
-                        node["pending"] = True
+            # 发布序号只在首次发布时落定；重复发布沿用同一幂等键，
+            # 因此重放同一份发布确认不会再产生待确认节点。
+            entry["发布序号"] = int(entry.get("发布序号") or 1)
+            # 在发布事务内登记赛程同步确认并接续时间线：
+            # 同步确认与场次状态同一事务落库，可查回、可续办（重启后由 resume_pending 续办）。
+            sync = sync_service.record_publish(entry)
+            entry["最近同步确认"] = sync.get("幂等键")
+            entry["同步状态"] = sync.get("同步状态")
 
     @staticmethod
     def _validate_time_format(time_str: str) -> bool:

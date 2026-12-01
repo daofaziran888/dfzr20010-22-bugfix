@@ -82,13 +82,16 @@ class SportEventService(BaseModuleService):
 
     def _cross_action_post(self, entry_id: int, action: str, entry: dict[str, Any],
                            old_status: str) -> None:
-        """赛项确认后通知关联的时间线节点。"""
+        """赛项确认后通知关联的时间线节点（独立事务落库，避免跨模块写入丢失）。"""
         if action == "登记赛项":
             event_name = (entry.get("项目名称") or "").strip()
-            if event_name:
-                timeline_nodes = list(store.rows("timeline"))
-                for node in timeline_nodes:
-                    if (node.get("关联场次") or "").strip() == event_name:
-                        if node.get("status") == "草稿":
-                            node["status"] = "待确认"
-                            node["pending"] = True
+            if not event_name:
+                return
+            with store.edit("timeline"):
+                for node in store.rows("timeline"):
+                    if (node.get("关联场次") or "").strip() != event_name:
+                        continue
+                    # 只接续仍需确认的节点，已人工确认/已撤回的节点不退回。
+                    if node.get("status") == "草稿":
+                        node["status"] = "待确认"
+                        node["pending"] = True

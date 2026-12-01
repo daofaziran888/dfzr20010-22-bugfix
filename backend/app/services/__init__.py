@@ -13,6 +13,7 @@ from app.services.ranking import RankingService
 from app.services.protest import ProtestService
 from app.services.award import AwardService
 from app.services.timeline import TimelineService
+from app.services.schedule_sync import ScheduleSyncService
 from app.services.equipment import EquipmentService
 from app.services.volunteer import VolunteerService
 from app.services.media_broadcast import MediaBroadcastService
@@ -33,6 +34,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "protest": ProtestService(),
     "award": AwardService(),
     "timeline": TimelineService(),
+    "schedule_sync": ScheduleSyncService(),
     "equipment": EquipmentService(),
     "volunteer": VolunteerService(),
     "media_broadcast": MediaBroadcastService(),

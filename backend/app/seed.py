@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Any
 
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
+    # 赛程同步确认：场次发布与时间线之间的可查回、可续办记录，初始为空。
+    "schedule_sync": [],
     "sport_event": [
         {"id": 1, "status": "已确认", "pending": False, "abnormal": False,
          "项目名称": "男子100米", "组别分类": "成年组",
